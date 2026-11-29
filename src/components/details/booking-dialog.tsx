@@ -10,14 +10,13 @@ import { MoneyInput } from '@/components/common/money-input'
 import { StayRangeField } from '@/components/common/stay-range-field'
 import { Button } from '@/components/ui/button'
 import { DialogShell } from '@/components/ui/dialog-shell'
-import { ROOMS, SOURCES } from '@/constants'
+import { canonicalSource, ROOMS, SOURCES } from '@/constants'
 import { findOverlap } from '@/domain/booking'
 import { nightsBetween } from '@/domain/dates'
-import { canonicalSource } from '@/constants'
-import { formatVnd, pricePerNight } from '@/domain/money'
+import { bdcCost, formatVnd, pricePerNight } from '@/domain/money'
 import type { Period } from '@/domain/period'
 import { UnauthorizedError, errorMessage } from '@/lib/errors'
-import { isRoomId, isSource, type Booking, type BookingInput, type RoomId } from '@/types'
+import { isRoomId, isSource, type Booking, type BookingInput, type RoomId, type Source } from '@/types'
 
 const schema = z
   .object({
@@ -32,7 +31,7 @@ const schema = z
     note: z.string(),
   })
   .superRefine((value, ctx) => {
-    if (!isSource(value.source)) ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['source'], message: 'Chọn nguồn' })
+    if (value.source && !isSource(value.source)) ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['source'], message: 'Chọn nguồn' })
     if (!value.guestName.trim()) ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['guestName'], message: 'Nhập tên khách' })
     if (!value.checkIn) ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['checkIn'], message: 'Chọn ngày nhận phòng' })
     if (value.checkIn && !value.checkOut) {
@@ -54,7 +53,7 @@ type FormValues = {
 }
 
 const emptyValues: FormValues = {
-  source: 'Khách lẻ',
+  source: '',
   guestName: '',
   checkIn: '',
   checkOut: '',
@@ -89,6 +88,7 @@ export function BookingDialog({ open, period, bookings, initial, seed, pending, 
   })
   const checkIn = useWatch({ control, name: 'checkIn' })
   const checkOut = useWatch({ control, name: 'checkOut' })
+  const source = useWatch({ control, name: 'source' })
   const total = useWatch({ control, name: 'total' })
   const cost = useWatch({ control, name: 'cost' })
   const nights = checkIn && checkOut ? nightsBetween(checkIn, checkOut) : 0
@@ -125,10 +125,11 @@ export function BookingDialog({ open, period, bookings, initial, seed, pending, 
       <form
         className="flex flex-col gap-4"
         onSubmit={handleSubmit(async (values) => {
-          if (!isSource(values.source) || !isRoomId(values.room) || values.total === null || values.cost === null) return
+          if ((values.source && !isSource(values.source)) || !isRoomId(values.room) || values.total === null || values.cost === null) return
+          const storedSource: Source | '' = isSource(values.source) ? values.source : ''
           const input: BookingInput = {
             id: initial?.id,
-            source: values.source,
+            source: storedSource,
             guestName: values.guestName,
             checkIn: values.checkIn,
             checkOut: values.checkOut,
@@ -176,6 +177,7 @@ export function BookingDialog({ open, period, bookings, initial, seed, pending, 
                 onValueChange={(next) => {
                   field.onChange(next)
                   setValue('paid', next === 'Agoda')
+                  if (next === 'Booking.com') setValue('cost', typeof total === 'number' ? bdcCost(total) : 0)
                 }}
               />
             )}
@@ -226,7 +228,10 @@ export function BookingDialog({ open, period, bookings, initial, seed, pending, 
                 required
                 value={field.value}
                 error={formState.errors.total?.message}
-                onChange={field.onChange}
+                onChange={(next) => {
+                  field.onChange(next)
+                  if (source === 'Booking.com') setValue('cost', typeof next === 'number' ? bdcCost(next) : 0)
+                }}
               />
             )}
           />
@@ -239,9 +244,9 @@ export function BookingDialog({ open, period, bookings, initial, seed, pending, 
             render={({ field }) => (
               <MoneyInput
                 id="booking-cost"
-                label="Chi phí"
+                label={source === 'Booking.com' ? 'Chi phí (15%)' : 'Chi phí'}
                 allowEmpty={false}
-                value={field.value}
+                value={cost}
                 error={formState.errors.cost?.message}
                 onChange={field.onChange}
               />

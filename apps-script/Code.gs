@@ -555,7 +555,7 @@ function normalizeBooking_(input, period, existing, id) {
     }
   }
   if (!guestName) throw new Error('Nhập tên khách')
-  if (!SOURCE_OK[source]) throw new Error('Chọn nguồn')
+  if (source && !SOURCE_OK[source]) throw new Error('Chọn nguồn')
   var total = asInt_(input.total, 'Tổng giá phải là số nguyên không âm', 0)
   var cost = asInt_(input.cost, 'Chi phí phải là số nguyên không âm', 0)
   return {

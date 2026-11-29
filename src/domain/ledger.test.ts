@@ -236,6 +236,22 @@ describe('booking math', () => {
       'lock',
     )
     expect(locked).toMatchObject({ source: '', guestName: '', total: 0, paid: true, locked: true, nights: 1 })
+    const blank = normalizeBooking(
+      {
+        source: '',
+        guestName: 'Khách Anh Quân',
+        checkIn: '2026-11-12',
+        checkOut: '2026-11-15',
+        room: '202',
+        total: 1_800_000,
+        cost: 0,
+        note: '',
+      },
+      period,
+      [],
+      'blank',
+    )
+    expect(blank.source).toBe('')
     expect(() => normalizeBooking({ ...locked, id: undefined, locked: false, guestName: '' }, period, [], 'x')).toThrow(/tên khách|Chọn nguồn/)
   })
 })

@@ -2,7 +2,7 @@ import { canonicalSource } from '@/constants'
 import { isCheckoutInPeriod, isRealIso, isWithinPeriod, nightsBetween } from '@/domain/dates'
 import { formatGrouped, pricePerNight } from '@/domain/money'
 import type { Period } from '@/domain/period'
-import { isRoomId, isSource, type Booking, type BookingInput } from '@/types'
+import { isRoomId, isSource, type Booking, type BookingInput, type Source } from '@/types'
 
 export function staysOverlap(aIn: string, aOut: string, bIn: string, bOut: string): boolean {
   return aIn < bOut && bIn < aOut
@@ -65,9 +65,10 @@ export function normalizeBooking(input: BookingInput, period: Period, existing: 
     }
   }
 
-  const source = canonicalSource(input.source)
+  const canonical = canonicalSource(input.source)
   if (!guestName) throw new Error('Nhập tên khách')
-  if (!isSource(source)) throw new Error('Chọn nguồn')
+  if (canonical && !isSource(canonical)) throw new Error('Chọn nguồn')
+  const source: Source | '' = isSource(canonical) ? canonical : ''
   if (!Number.isInteger(total) || total < 0) throw new Error('Tổng giá phải là số nguyên không âm')
   if (!Number.isInteger(cost) || cost < 0) throw new Error('Chi phí phải là số nguyên không âm')
 
