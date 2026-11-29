@@ -4,15 +4,15 @@ export const SECTION_KEY = 'bookinghome.section'
 export const SIDEBAR_KEY = 'bookinghome.sidebarCollapsed'
 
 export function readPassword(): string | null {
-  return sessionStorage.getItem(PASSWORD_KEY)
+  return localStorage.getItem(PASSWORD_KEY)
 }
 
 export function writePassword(password: string) {
-  sessionStorage.setItem(PASSWORD_KEY, password)
+  localStorage.setItem(PASSWORD_KEY, password)
 }
 
 export function clearPassword() {
-  sessionStorage.removeItem(PASSWORD_KEY)
+  localStorage.removeItem(PASSWORD_KEY)
 }
 
 export function requirePassword(): string {

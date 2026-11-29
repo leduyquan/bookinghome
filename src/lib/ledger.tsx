@@ -1,7 +1,7 @@
 import { useQueryClient } from '@tanstack/react-query'
-import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from 'react'
+import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
 
-import { clearPassword, readPassword, writePassword } from '@/lib/session'
+import { PASSWORD_KEY, clearPassword, readPassword, writePassword } from '@/lib/session'
 import { ledgerClient } from '@/lib/sheets-client'
 
 type LedgerContextValue = {
@@ -27,6 +27,16 @@ export function LedgerProvider({ children }: { children: ReactNode }) {
     clearPassword()
     setPassword(null)
     queryClient.clear()
+  }, [queryClient])
+
+  useEffect(() => {
+    function onStorage(event: StorageEvent) {
+      if (event.key !== PASSWORD_KEY) return
+      setPassword(event.newValue)
+      if (!event.newValue) queryClient.clear()
+    }
+    window.addEventListener('storage', onStorage)
+    return () => window.removeEventListener('storage', onStorage)
   }, [queryClient])
 
   const value = useMemo(
